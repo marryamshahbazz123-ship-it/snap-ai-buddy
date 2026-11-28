@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffc00"><title>Snap AI Buddy</title>
+<style>
+:root{--yellow:#fffc00;--black:#090909;--panel:#171717;--muted:#aaa;--line:#303030}
+*{box-sizing:border-box}body{margin:0;background:var(--black);color:#fff;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--yellow);color:#090909;padding:18px 16px 14px;position:sticky;top:0;z-index:2}
+.brand{font-size:22px;font-weight:900;letter-spacing:-.7px}.sub{font-size:12px;opacity:.75}
+main{max-width:720px;margin:auto;padding:14px 14px 90px}.tabs{display:flex;gap:8px;overflow:auto;margin:4px 0 14px}
+.tabs button,.action{border:0;border-radius:999px;padding:11px 15px;font-weight:750;background:#242424;color:#fff;white-space:nowrap}
+.tabs button.active,.primary{background:var(--yellow);color:#090909}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:13px}
+h2{font-size:18px;margin:0 0 8px}p{color:#bbb;line-height:1.45;margin:6px 0 12px}
+input,textarea,select{width:100%;border:1px solid #444;border-radius:12px;background:#090909;color:#fff;padding:12px;font:inherit;margin:5px 0 10px}
+textarea{min-height:85px;resize:vertical}.action{cursor:pointer;margin:3px 4px 3px 0}.primary{background:var(--yellow);color:#090909}
+.messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:8px 0}
+.msg{max-width:88%;padding:10px 12px;border-radius:14px;background:#292929;white-space:pre-wrap;overflow-wrap:anywhere}.mine{align-self:flex-end;background:var(--yellow);color:#111}
+.row{display:flex;gap:8px}.row input{flex:1;min-width:0}.row button{align-self:flex-start}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.small{font-size:12px;color:var(--muted)}.notice{font-size:12px;color:#bcbcbc;background:#202020;padding:10px;border-radius:10px}
+.hidden{display:none!important}footer{text-align:center;color:#777;font-size:11px;padding:10px}
+</style></head>
+<body>
+<header><div class="brand">👻 Snap AI Buddy</div><div class="sub">Your friendly Snapchat companion</div></header>
+<main>
+<div class="tabs">
+<button class="active" data-tab="chat">AI Chat</button><button data-tab="groups">Group Helper</button><button data-tab="replies">Quick Replies</button><button data-tab="settings">Settings</button>
+</div>
+<section id="chat" class="view">
+<div class="panel"><h2>Talk to your AI buddy</h2><p>Ask for ideas, captions, conversation starters or help writing a reply.</p>
+<div id="messages" class="messages"><div class="msg">Hey! 👋 I'm your Snap AI Buddy. What can I help you with?</div></div>
+<div class="row"><input id="prompt" placeholder="Type a message…" autocomplete="off"><button class="action primary" id="send">Send</button></div>
+<div class="small" id="chatStatus">Demo mode works without an API key.</div></div>
+</section>
+<section id="groups" class="view hidden"><div class="panel"><h2>Group notes</h2><p>Keep local notes for your groups, topics and plans.</p>
+<input id="groupName" placeholder="Group name"><textarea id="groupNote" placeholder="Add a note, plan or reminder…"></textarea><button class="action primary" id="addGroup">Save group note</button><div id="groupList"></div></div></section>
+<section id="replies" class="view hidden"><div class="panel"><h2>Smart reply helper</h2><p>Write a message you received and get reply ideas.</p><textarea id="incoming" placeholder="Paste or type the message here…"></textarea><select id="tone"><option>Friendly</option><option>Funny</option><option>Polite</option><option>Confident</option><option>Short and casual</option></select><button class="action primary" id="makeReply">Create reply ideas</button><div id="replyOutput"></div></div></section>
+<section id="settings" class="view hidden"><div class="panel"><h2>AI settings</h2><p>Optional: connect an OpenAI-compatible chat API. For personal testing only. Never publish a configured API key in a public repository.</p>
+<label class="small">API endpoint</label><input id="endpoint" value="https://api.openai.com/v1/chat/completions">
+<label class="small">Model</label><input id="model" value="gpt-4o-mini">
+<label class="small">API key</label><input id="apiKey" type="password" placeholder="Paste your API key (stored only in this browser)">
+<button class="action primary" id="saveSettings">Save settings</button><button class="action" id="clearSettings">Clear key</button>
+<p class="notice">Demo mode is available without a key. This companion does not connect to Snapchat private chats, send snaps, read messages, or manage actual Snapchat group members. Use Snapchat itself for those actions.</p></div>
+<div class="panel"><h2>Open Snapchat</h2><p>Go to the official Snapchat website or app.</p><a class="action primary" href="https://www.snapchat.com/" target="_blank" rel="noopener">Open Snapchat ↗</a></div></section>
+<footer>Snap AI Buddy • Independent companion project • Not affiliated with Snapchat</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d='')=>localStorage.getItem(k)||d;
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==b.dataset.tab))}));
+$('endpoint').value=get('endpoint',$('endpoint').value);$('model').value=get('model',$('model').value);$('apiKey').value=get('apiKey');
+function addMessage(text,mine=false){const d=document.createElement('div');d.className='msg'+(mine?' mine':'');d.textContent=text;$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight}
+async function askAI(text){
+ const key=get('apiKey'), endpoint=get('endpoint','https://api.openai.com/v1/chat/completions'), model=get('model','gpt-4o-mini');
+ if(!key)return 'Demo mode: I can help brainstorm captions, friendly replies, group names and conversation starters. Add an API key in Settings to enable AI responses.';
+ const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,messages:[{role:'system',content:'You are a helpful, friendly assistant for social conversations. Do not claim to access Snapchat.'},{role:'user',content:text}]})});
+ if(!r.ok)throw new Error('API error '+r.status+' — check your endpoint, model and API key.');
+ const data=await r.json();return data.choices?.[0]?.message?.content||'No response returned.';
+}
+async function send(){const t=$('prompt').value.trim();if(!t)return;$('prompt').value='';addMessage(t,true);$('send').disabled=true;$('chatStatus').textContent='Thinking…';try{addMessage(await askAI(t));$('chatStatus').textContent='Ready';}catch(e){addMessage(e.message);$('chatStatus').textContent='Could not connect';}finally{$('send').disabled=false}}
+$('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+$('saveSettings').onclick=()=>{localStorage.setItem('endpoint',$('endpoint').value.trim());localStorage.setItem('model',$('model').value.trim());localStorage.setItem('apiKey',$('apiKey').value.trim());$('chatStatus').textContent='Settings saved in this browser.';alert('Settings saved on this device.')};
+$('clearSettings').onclick=()=>{localStorage.removeItem('apiKey');$('apiKey').value='';alert('API key cleared.')};
+function renderGroups(){const list=JSON.parse(get('groups','[]'));$('groupList').innerHTML='';list.forEach((g,i)=>{const d=document.createElement('div');d.className='item';const s=document.createElement('span');s.textContent=g.name+': '+g.note;const b=document.createElement('button');b.className='action';b.textContent='Delete';b.onclick=()=>{list.splice(i,1);localStorage.setItem('groups',JSON.stringify(list));renderGroups()};d.append(s,b);$('groupList').append(d)})}
+$('addGroup').onclick=()=>{const name=$('groupName').value.trim(),note=$('groupNote').value.trim();if(!name||!note){alert('Add a group name and note first.');return}const a=JSON.parse(get('groups','[]'));a.push({name,note});localStorage.setItem('groups',JSON.stringify(a));$('groupName').value='';$('groupNote').value='';renderGroups()};renderGroups();
+$('makeReply').onclick=()=>{const m=$('incoming').value.trim();if(!m){alert('Enter a message first.');return}const tone=$('tone').value;const samples={Friendly:'Thanks for telling me! 😊 What do you think we should do?',Funny:'Haha 😂 okay, you got me! Tell me more.',Polite:'Thanks for letting me know. I appreciate it.',Confident:'Got it. Sounds good to me!', 'Short and casual':'Okayy, sounds good!'};$('replyOutput').textContent=samples[tone]+'\n\nYou can edit this suggestion before sending it.'};
+</script></body></html>
